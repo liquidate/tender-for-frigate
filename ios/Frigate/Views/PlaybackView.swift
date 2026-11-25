@@ -263,6 +263,12 @@ struct PlaybackView: View {
         }
         .onChange(of: model.immersive) { _, on in if !on && fullscreen && isWide { setFullscreen(false) } }
         .onChange(of: isLandscape) { _, landscape in if !landscape && !isWide { fullscreen = false } }
+        // Opened or closed (iPhone Duo) in full screen: opened it stays full screen, closed it is
+        // only that when held sideways.
+        .onChange(of: isWide) { _, wide in
+            if !wide && !isLandscape { fullscreen = false }
+            model.immersive = wide && fullscreen
+        }
         .onChange(of: player.finishedCount) { _, _ in
             // Continue with the next hour that has recordings.
             guard let chunkStart else { return }
@@ -275,6 +281,9 @@ struct PlaybackView: View {
         VStack(spacing: 0) {
             header
             GeometryReader { geo in
+                if geo.size.width < Theme.sideBySideWidth {
+                    stackedWide(width: geo.size.width - 32)
+                } else {
                 // Explicit size: the video fills the column at 16:9 but leaves room for the timeline.
                 let side = min(380, geo.size.width * 0.34)
                 let videoWidth = max(200, geo.size.width - 32 - 16 - side)
@@ -317,6 +326,7 @@ struct PlaybackView: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 12)
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+                }
             }
             .clipped()
         }
@@ -329,6 +339,22 @@ struct PlaybackView: View {
             if pointerOnControls { overlayToken += 1; return }
             withAnimation(.easeOut(duration: 0.25)) { overlayVisible = false }
         }
+    }
+
+    /// Too narrow for a column beside the video (iPhone Duo open and upright): the list goes under it.
+    private func stackedWide(width: CGFloat) -> some View {
+        VStack(spacing: 10) {
+            videoPlayer
+                .frame(width: width, height: width * 9 / 16)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+            cameraStrip(height: 50)
+            horizontalTimeline.padding(.horizontal, 16)
+            SegmentedBar(options: [Tab.events, .detail], selection: $sideTab) { tabTitle($0) }
+                .padding(.horizontal, 16)
+            if sideTab == .detail { detailList() } else { eventsList }
+        }
+        .padding(.top, 4)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
     /// The horizontal timeline from the landscape view, as a block under the video.

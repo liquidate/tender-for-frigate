@@ -15,6 +15,8 @@ extension Color {
 }
 
 enum Theme {
+    /// Below this width a wide layout stacks instead of putting lists beside the video.
+    static let sideBySideWidth: CGFloat = 700
     static let background = Color(hex: 0x0A0B0D)
     static let card = Color(hex: 0x15171B)
     static let cardBorder = Color(hex: 0x23272E)

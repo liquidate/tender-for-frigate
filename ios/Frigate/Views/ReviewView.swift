@@ -122,11 +122,18 @@ struct ReviewView: View {
                 }
             }
             if isWide {
-                // Wide screens: the kinds on the left and the filters on the right, on one line.
-                HStack(spacing: 16) {
-                    kindBar.frame(maxWidth: 560)
-                    Spacer(minLength: 0)
-                    filterChips.fixedSize()
+                // Wide screens: the kinds on the left and the filters on the right, on one line
+                // where that fits (not on an open iPhone Duo).
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 16) {
+                        kindBar.frame(minWidth: 200, maxWidth: 560)
+                        Spacer(minLength: 0)
+                        filterChips.fixedSize()
+                    }
+                    VStack(alignment: .leading, spacing: 10) {
+                        kindBar
+                        filters
+                    }
                 }
             } else {
                 kindBar

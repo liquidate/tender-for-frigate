@@ -106,6 +106,8 @@ struct CameraView: View {
         .task { await watchRecording() }
         // The window left full screen on the Mac (green button, Esc): the video stops filling it.
         .onChange(of: model.immersive) { _, on in if !on && filling { setFilling(false) } }
+        // Closed (iPhone Duo) while the video filled the window: the phone's layout has no such state.
+        .onChange(of: isWide) { _, wide in if !wide && filling { setFilling(false) } }
         .onDisappear {
             // Turned sideways by the full-screen button: turn back when this screen is left for
             // where it came from (Live), or the app stays in landscape with the phone held
@@ -223,8 +225,12 @@ struct CameraView: View {
                                            height: videoHeight(geo.size, camera))
                                     .frame(maxWidth: .infinity)
                                 if !filling {
-                                    today(conn: conn)
-                                    Spacer(minLength: 0)
+                                    // A narrow window (iPhone Duo open and upright) has room under
+                                    // the video for all of today's events instead of one row.
+                                    let grid = geo.size.width < Theme.sideBySideWidth
+                                    today(conn: conn, grid: grid)
+                                        .frame(maxHeight: grid ? .infinity : nil, alignment: .top)
+                                    if !grid { Spacer(minLength: 0) }
                                 }
                             }
                             .padding(.top, filling ? 0 : 4)
@@ -883,7 +889,8 @@ struct CameraView: View {
     // MARK: Today
 
     /// `vertical`: a list beside the video (wide layout) instead of a row under it.
-    private func today(conn: ServerConnection, vertical: Bool = false) -> some View {
+    /// `grid`: all of them under each other, as on the phone.
+    private func today(conn: ServerConnection, vertical: Bool = false, grid: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("Today").font(.system(size: 20, weight: .bold))
@@ -930,12 +937,12 @@ struct CameraView: View {
                 }
                 }
                 .stable()
-            } else if !isWide {
+            } else if !isWide || grid {
                 // Phone: all of today's events in two columns, filling the screen under the
                 // video instead of one row with empty space below.
-                Stable(key: reviews.map(\.id)) {
+                Stable(key: reviews.map(\.id) + [isWide ? "wide" : "phone"]) {
                 ScrollView {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 12) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: isWide ? 4 : 2), spacing: 12) {
                     ForEach(reviews) { r in
                         NavigationLink(value: EventRoute(serverID: route.serverID, review: r)) {
                             VStack(alignment: .leading, spacing: 5) {

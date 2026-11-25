@@ -117,6 +117,8 @@ struct EventDetailView: View {
         }
         .onDisappear { player.stop(); if fullscreen { model.immersive = false } }
         .onChange(of: model.immersive) { _, on in if !on && fullscreen { setFullscreen(false) } }
+        // Closed (iPhone Duo) in full screen: the phone's layout is full screen when held sideways.
+        .onChange(of: horizontalSizeClass) { _, size in if size != .regular && fullscreen { setFullscreen(false) } }
     }
 
     private var portraitBody: some View {
