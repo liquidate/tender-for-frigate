@@ -98,6 +98,8 @@ struct PlaybackView: View {
     /// keeps playing; only its picture moves.
     @State private var fullscreen = false
     @State private var showEventsPanel = false
+    /// iPhone Duo half folded on a table: video on the upper half, controls and timeline below.
+    @State private var tabletop = false
     @State private var overlayToken = 0
     /// The pointer rests on the controls over the video: keep them.
     @State private var pointerOnControls = false
@@ -216,8 +218,10 @@ struct PlaybackView: View {
     var body: some View {
         Group {
             // Into and out of full screen with a cross-fade.
-            if isWide && fullscreen { landscapeBody.transition(.opacity) } else if isWide { wideBody.transition(.opacity) } else if isLandscape { landscapeBody } else { portraitBody }
+            if isWide && tabletop { tabletopBody } else if isWide && fullscreen { landscapeBody.transition(.opacity) } else if isWide { wideBody.transition(.opacity) } else if isLandscape { landscapeBody } else { portraitBody }
         }
+        .onTabletop($tabletop)
+        .statusBarHidden(tabletop)
         .overlay(alignment: .top) { ExportToast(exporter: exporter) }
         .reviewActionsHost(reviewActions)
         .onChange(of: reviewActions.deletedIDs) { _, ids in
@@ -355,6 +359,32 @@ struct PlaybackView: View {
         }
         .padding(.top, 4)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+
+    /// iPhone Duo half folded on a table.
+    private var tabletopBody: some View {
+        TabletopLayout {
+            videoPlayer
+        } bottom: {
+            VStack(spacing: 0) {
+                header.padding(.top, 8)
+                HStack(spacing: 10) {
+                    Spacer()
+                    PlaybackOverlayControls(player: player, togglePlay: togglePlay)
+                    saveMenu
+                    Spacer()
+                }
+                .disabled(map.isEmpty)
+                .opacity(map.isEmpty ? 0.4 : 1)
+                horizontalTimeline
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 8)
+                eventsList
+            }
+        }
+        .screenBackground()
+        .toolbar(.hidden, for: .navigationBar)
+        .toolbar(.hidden, for: .tabBar)
     }
 
     /// The horizontal timeline from the landscape view, as a block under the video.
@@ -673,7 +703,7 @@ struct PlaybackView: View {
             }
         }
         .overlay(alignment: .topTrailing) {
-            if !map.isEmpty {
+            if !map.isEmpty && !tabletop {
                 HStack(spacing: 8) {
                     saveMenu
                     FullscreenButton(isOn: false) { setFullscreen(true) }
@@ -682,7 +712,7 @@ struct PlaybackView: View {
             }
         }
         .overlay(alignment: .bottom) {
-            if !map.isEmpty {
+            if !map.isEmpty && !tabletop {
                 PlaybackOverlayControls(player: player, large: isWide, togglePlay: togglePlay, onUse: keepOverlay)
                     .fadingControls(overlayVisible, pointerOver: $pointerOnControls)
             }

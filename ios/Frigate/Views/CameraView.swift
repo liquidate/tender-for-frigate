@@ -27,6 +27,8 @@ struct CameraView: View {
     /// iPad and Mac: the video fills the window. The same player keeps playing (the stream
     /// is not opened again); only the things around it step aside.
     @State private var filling = false
+    /// iPhone Duo half folded on a table: video on the upper half, controls and events below.
+    @State private var tabletop = false
     @State private var showPTZ = false
     @State private var showDebug = false
     /// PTZ pads drawn on the video in landscape (a sheet would cover the picture).
@@ -106,6 +108,7 @@ struct CameraView: View {
         .task { await watchRecording() }
         // The window left full screen on the Mac (green button, Esc): the video stops filling it.
         .onChange(of: model.immersive) { _, on in if !on && filling { setFilling(false) } }
+        .onChange(of: tabletop) { _, on in if on && filling { setFilling(false) } }
         // Closed (iPhone Duo) while the video filled the window: the phone's layout has no such state.
         .onChange(of: isWide) { _, wide in if !wide && filling { setFilling(false) } }
         .onDisappear {
@@ -198,10 +201,20 @@ struct CameraView: View {
 
     private var portraitBody: some View {
         VStack(spacing: 0) {
-            if !filling { header }
+            if !filling && !tabletop { header }
             if let conn, let client = conn.client, let camera {
                 Group {
-                    if isWide {
+                    if isWide && tabletop {
+                        TabletopLayout {
+                            playerView(client: client, camera: camera)
+                        } bottom: {
+                            VStack(spacing: 0) {
+                                header.padding(.top, 8)
+                                controls(client: client, camera: camera, fullscreen: false)
+                                today(conn: conn, grid: true).frame(maxHeight: .infinity, alignment: .top)
+                            }
+                        }
+                    } else if isWide {
                         // Video as large as the window allows with today's events in a row
                         // under it; the controls float over the video.
                         GeometryReader { geo in
@@ -276,7 +289,9 @@ struct CameraView: View {
                 Spacer()
             }
         }
+        .onTabletop($tabletop)
         .screenBackground()
+        .statusBarHidden(tabletop)
         .reviewActionsHost(reviewActions)
         .onChange(of: reviewActions.deletedIDs) { _, ids in reviews.removeAll { ids.contains($0.id) } }
         .toolbar(.hidden, for: .navigationBar)
@@ -653,7 +668,7 @@ struct CameraView: View {
 
     // MARK: Controls
 
-    private func controls(client: FrigateClient, camera: CameraConfig) -> some View {
+    private func controls(client: FrigateClient, camera: CameraConfig, fullscreen: Bool = true) -> some View {
         HStack(spacing: 0) {
             controlButton(player.muted ? "speaker.slash" : "speaker.wave.2", "Audio", active: !player.muted,
                           enabled: player.hasAudio || player.activeMode != "mjpeg") {
@@ -676,7 +691,9 @@ struct CameraView: View {
                 controlButton("arrow.up.and.down.and.arrow.left.and.right", "PTZ") { showPTZ = true }
             }
             // Full screen on the phone is the landscape view, as in playback: turn the screen.
-            controlButton("arrow.up.left.and.arrow.down.right", "Fullscreen") { setPhoneFullscreen(true) }
+            if fullscreen {
+                controlButton("arrow.up.left.and.arrow.down.right", "Fullscreen") { setPhoneFullscreen(true) }
+            }
         }
         // Nothing to hear, capture or record while the camera is off.
         .disabled(!cameraOn)
