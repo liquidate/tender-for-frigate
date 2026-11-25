@@ -30,6 +30,9 @@ struct RecentAlertsStrip: View {
                 }
                 .padding(.horizontal, -16)
                 .frame(height: 84)
+                // A scroll view draws into the side safe area; on a closed iPhone Duo the status
+                // bar is there, over the tiles. Stop at the screen's content area instead.
+                .clipped()
             }
         }
         // Without alerts, take no room (cancel the spacing of the stack around it).

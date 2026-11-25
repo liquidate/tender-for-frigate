@@ -186,6 +186,7 @@ struct LiveView: View {
             .padding(.horizontal, 16)
         }
         .padding(.horizontal, -16)
+        .clipped() // Not under the status bar at the side of a closed iPhone Duo.
         .buttonStyle(.plain)
     }
 
