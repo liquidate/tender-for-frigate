@@ -27,11 +27,13 @@ struct LiveView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     /// Bigger tiles: one column on iPhone, fewer and wider tiles on iPad.
     @AppStorage("liveLargeTiles") private var largeTiles = false
-    /// Columns on wide screens; the choices fit the device (a Mac window has room for more).
+    /// Columns on wide screens; the choices fit the device (a Mac window has room for more). On a
+    /// phone (an open iPhone Duo) only even numbers, so no camera lies across the fold.
     @AppStorage("liveWideColumns") private var storedColumns = 0
-    private static let columnChoices: [Int] = ProcessInfo.processInfo.isMacCatalystApp ? [3, 4, 5, 6] : [2, 3, 4]
+    private static let isPhone = UIDevice.current.userInterfaceIdiom == .phone
+    private static let columnChoices: [Int] = ProcessInfo.processInfo.isMacCatalystApp ? [3, 4, 5, 6] : isPhone ? [2, 4] : [2, 3, 4]
     private var wideColumns: Int {
-        Self.columnChoices.contains(storedColumns) ? storedColumns : Self.columnChoices[1]
+        Self.columnChoices.contains(storedColumns) ? storedColumns : Self.columnChoices[Self.isPhone ? 0 : 1]
     }
 
     /// Two columns on iPhone (or one with large tiles); on iPad and Mac as many as fit.

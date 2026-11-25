@@ -30,8 +30,8 @@ struct FrigateApp: App {
         WindowGroup {
             RootView()
                 // The biggest iPhones report a regular width in landscape; the iPad and Mac
-                // layouts are not meant for them, so a phone is always compact.
-                .modifier(PhoneIsCompact())
+                // layouts are not meant for that little height.
+                .modifier(CompactWhenShort())
                 // On the Mac a toggle is a checkbox by default and hugs its label; this keeps every
                 // settings row the same as on the iPhone: label on the left, switch on the right.
                 .toggleStyle(RowSwitchStyle())
@@ -59,12 +59,19 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
+    /// iPad and Mac have the rail on wide screens. A phone keeps its tab bar at every size: opening
+    /// and closing an iPhone Duo must not swap the container, or every screen in it starts over
+    /// (the video, the scroll position, an open sheet). The system moves the bar to the side there.
+    private var usesRail: Bool {
+        horizontalSizeClass == .regular && UIDevice.current.userInterfaceIdiom != .phone
+    }
+
     var body: some View {
         @Bindable var model = model
         Group {
             if model.servers.isEmpty {
                 NavigationStack { ConnectView(isOnboarding: true) }
-            } else if horizontalSizeClass == .regular {
+            } else if usesRail {
                 SidebarRoot()
             } else {
                 TabView(selection: $model.tab) {
@@ -145,13 +152,14 @@ private struct BorderlessButtonsOnMac: ViewModifier {
     }
 }
 
-/// On a phone, the horizontal size class is always compact; elsewhere it is left alone.
-private struct PhoneIsCompact: ViewModifier {
+/// Where the height is compact (a phone held sideways) the width counts as compact too. Regular in
+/// both (iPad, Mac, an unfolded iPhone Duo) keeps the wide layouts. Always sets the value (no
+/// branch), so folding does not rebuild the app's views.
+private struct CompactWhenShort: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var horizontal
+    @Environment(\.verticalSizeClass) private var vertical
+
     func body(content: Content) -> some View {
-        if UIDevice.current.userInterfaceIdiom == .phone {
-            content.environment(\.horizontalSizeClass, .compact)
-        } else {
-            content
-        }
+        content.environment(\.horizontalSizeClass, vertical == .compact ? .compact : horizontal)
     }
 }
