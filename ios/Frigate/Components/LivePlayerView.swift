@@ -142,6 +142,7 @@ struct WebLivePlayerView: UIViewRepresentable {
         config.userContentController.add(context.coordinator, name: "player")
         let web = WKWebView(frame: .zero, configuration: config)
         web.uiDelegate = context.coordinator
+        web.navigationDelegate = context.coordinator
         context.coordinator.webView = web
         web.isOpaque = false
         web.backgroundColor = .black
@@ -226,7 +227,7 @@ struct WebLivePlayerView: UIViewRepresentable {
         }
     }
 
-    final class Coordinator: NSObject, WKScriptMessageHandler, WKUIDelegate {
+    final class Coordinator: NSObject, WKScriptMessageHandler, WKUIDelegate, WKNavigationDelegate {
         let state: LivePlayerState
         let client: FrigateClient
         let camera: String
@@ -257,6 +258,11 @@ struct WebLivePlayerView: UIViewRepresentable {
         }
 
         /// The page asked for the microphone; the user already chose to talk.
+        /// A proxy in front of the server that asks for a client certificate (the player's sockets).
+        func webView(_ webView: WKWebView, respondTo challenge: URLAuthenticationChallenge) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
+            ClientCertificate.answer(challenge)
+        }
+
         func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin,
                      initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType,
                      decisionHandler: @escaping (WKPermissionDecision) -> Void) {

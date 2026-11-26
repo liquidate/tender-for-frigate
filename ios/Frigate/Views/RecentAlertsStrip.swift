@@ -135,7 +135,7 @@ struct LoopingVideo: View {
             // added to a player that another looper still feeds throws inside AVFoundation.
             .task(id: url) {
                 stop()
-                let asset = AVURLAsset(url: url, options: ["AVURLAssetHTTPCookiesKey": HTTPCookieStorage.shared.cookies ?? []])
+                let asset = AVURLAsset(url: ClientCertificate.playable(url), options: ["AVURLAssetHTTPCookiesKey": HTTPCookieStorage.shared.cookies ?? []])
                 let fresh = AVQueuePlayer()
                 fresh.isMuted = true
                 looper = AVPlayerLooper(player: fresh, templateItem: AVPlayerItem(asset: asset))

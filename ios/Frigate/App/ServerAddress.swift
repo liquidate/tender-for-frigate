@@ -52,7 +52,7 @@ enum ServerAddress {
         let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = timeout
         config.timeoutIntervalForResource = timeout
-        let session = URLSession(configuration: config)
+        let session = URLSession(configuration: config, delegate: ClientCertificateDelegate.shared, delegateQueue: nil)
         defer { session.invalidateAndCancel() }
         return await withTaskGroup(of: (Int, Bool).self) { group in
             for (i, url) in candidates.enumerated() {
@@ -83,7 +83,8 @@ enum ServerAddress {
     private static func answers(_ base: URL, session: URLSession) async -> Bool {
         guard let (data, response) = try? await session.data(from: base.appendingPathComponent("api/version")),
               let http = response as? HTTPURLResponse else { return false }
-        if http.statusCode == 401 { return true }
+        // A proxy asking for a client certificate: there is something; the login says what.
+        if http.statusCode == 401 || ClientCertificate.isRefusal(http, body: data) { return true }
         guard http.statusCode == 200, let text = String(data: data, encoding: .utf8) else { return false }
         return text.trimmingCharacters(in: .whitespacesAndNewlines).first?.isNumber == true
     }

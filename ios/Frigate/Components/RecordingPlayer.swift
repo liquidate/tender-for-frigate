@@ -67,7 +67,7 @@ final class RecordingPlayer {
         error = nil
         currentTime = startAt
         duration = 0
-        let item = AVPlayerItem(asset: AVURLAsset(url: url, options: [
+        let item = AVPlayerItem(asset: AVURLAsset(url: ClientCertificate.playable(url), options: [
             // Segments load from the Frigate server directly, so send its login cookies too.
             "AVURLAssetHTTPCookiesKey": HTTPCookieStorage.shared.cookies ?? [],
         ]))

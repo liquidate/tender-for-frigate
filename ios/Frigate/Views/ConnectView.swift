@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct ConnectView: View {
     var isOnboarding = false
@@ -17,9 +18,31 @@ struct ConnectView: View {
     @State private var error: String?
     @State private var scanner = NetworkScanner()
     @State private var confirmDelete = false
+    /// The client certificate as changed here; saved with the server.
+    @State private var certificate: CertificateChange = .keep
+    @State private var importingCertificate = false
+    @State private var certificateFile: Data?
+    @State private var certificatePassword = ""
+    @State private var askCertificatePassword = false
+    @State private var confirmRemoveCertificate = false
     @FocusState private var focus: Field?
 
     enum Field { case name, url, user, password, remote }
+
+    enum CertificateChange {
+        case keep
+        case set(file: Data, password: String, identity: SecIdentity)
+        case remove
+    }
+
+    /// The certificate the server will have when saved.
+    private var certificateIdentity: SecIdentity? {
+        switch certificate {
+        case .keep: return existing.flatMap { ClientCertificate.stored(for: $0.id) }
+        case .set(_, _, let identity): return identity
+        case .remove: return nil
+        }
+    }
 
     var body: some View {
         ScrollView {
@@ -43,6 +66,7 @@ struct ConnectView: View {
                     if useRemote {
                         field("Remote URL", text: $remoteURL, placeholder: "nvr.example.com", field: .remote, keyboard: .URL)
                     }
+                    certificateRow
                 }
 
                 if let error {
@@ -95,6 +119,38 @@ struct ConnectView: View {
         } message: {
             Text("Only from this app: nothing changes on the server.")
         }
+        .alert("Remove the client certificate?", isPresented: $confirmRemoveCertificate) {
+            Button("Cancel", role: .cancel) {}
+            Button("Remove", role: .destructive) { certificate = .remove }
+        } message: {
+            Text("It is removed when you save. The file you added it from stays where it is.")
+        }
+        .fileImporter(isPresented: $importingCertificate, allowedContentTypes: [.pkcs12]) { result in
+            guard case .success(let url) = result else { return }
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            guard let data = try? Data(contentsOf: url) else {
+                error = ClientCertificate.ImportError.invalid.localizedDescription
+                return
+            }
+            certificateFile = data
+            certificatePassword = ""
+            askCertificatePassword = true
+        }
+        .textPrompt(L("Certificate password"), isPresented: $askCertificatePassword, text: $certificatePassword,
+                    placeholder: L("Password"), secure: true,
+                    message: L("The password that protects the certificate file."), confirm: L("Add")) {
+            guard let file = certificateFile else { return }
+            do {
+                let identity = try ClientCertificate.identity(p12: file, password: certificatePassword)
+                certificate = .set(file: file, password: certificatePassword, identity: identity)
+                error = nil
+            } catch let failure {
+                error = failure.localizedDescription
+            }
+            certificateFile = nil
+            certificatePassword = ""
+        }
         .onAppear(perform: populate)
         .task { if existing == nil { await scanner.scan() } }
     }
@@ -111,6 +167,28 @@ struct ConnectView: View {
     }
 
     private var canSave: Bool { ServerConfig.normalizedURL(url) != nil }
+
+    /// A certificate for a proxy in front of Frigate that asks for one (mutual TLS).
+    private var certificateRow: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Client certificate").font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.text)
+                Text(certificateIdentity.map(ClientCertificate.name) ?? L("For a proxy that asks for one"))
+                    .font(.system(size: 13)).foregroundStyle(Theme.textSecondary)
+                    .lineLimit(1)
+            }
+            Spacer()
+            if certificateIdentity == nil {
+                Button("Add") { importingCertificate = true }
+                    .font(.system(size: 15, weight: .semibold))
+            } else {
+                Button("Remove", role: .destructive) { confirmRemoveCertificate = true }
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Theme.destructive)
+            }
+        }
+        .frame(minHeight: 44)
+    }
 
     @ViewBuilder
     private var discovered: some View {
@@ -227,6 +305,9 @@ struct ConnectView: View {
         let wantsRemote = useRemote && !remoteURL.trimmingCharacters(in: .whitespaces).isEmpty
         let remoteGuesses = wantsRemote ? ServerAddress.candidates(remoteURL) : []
         if wantsRemote && remoteGuesses.isEmpty { error = FrigateError.invalidURL.localizedDescription; return }
+        // Requests while testing carry the certificate chosen here, before anything is saved.
+        ClientCertificate.setDraft(certificateIdentity, for: guesses + remoteGuesses)
+        defer { ClientCertificate.setDraft(nil, for: []) }
         async let foundLocal = ServerAddress.firstReachable(guesses)
         async let foundRemote = remoteGuesses.isEmpty ? nil : ServerAddress.firstReachable(remoteGuesses)
         let (found, remoteFound) = await (foundLocal, foundRemote)
@@ -267,6 +348,13 @@ struct ConnectView: View {
         // Show what was found, for the onboarding screen that stays open.
         url = base.absoluteString
         if let remoteBase { remoteURL = remoteBase.absoluteString }
+        // Before saving the server, which picks up its certificate.
+        switch certificate {
+        case .keep: break
+        case .set(let file, let pass, _): ClientCertificate.save(p12: file, password: pass, for: server.id)
+        case .remove: ClientCertificate.remove(for: server.id)
+        }
+        certificate = .keep
         model.save(server, password: password.isEmpty ? nil : password)
         if !isOnboarding { closePresented(dismiss) }
     }

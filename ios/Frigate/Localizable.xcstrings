@@ -1705,6 +1705,26 @@
         }
       }
     },
+    "Certificate password": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wachtwoord van certificaat"
+          }
+        }
+      }
+    },
+    "Client certificate": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clientcertificaat"
+          }
+        }
+      }
+    },
     "CPU": {
       "localizations": {
         "nl": {
@@ -2865,6 +2885,16 @@
         }
       }
     },
+    "For a proxy that asks for one": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voor een proxy die erom vraagt"
+          }
+        }
+      }
+    },
     "FOUND ON YOUR NETWORK": {
       "localizations": {
         "nl": {
@@ -3511,6 +3541,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Het wordt uit de config van Frigate gehaald."
+          }
+        }
+      }
+    },
+    "It is removed when you save. The file you added it from stays where it is.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Het wordt verwijderd als je opslaat. Het bestand waaruit je het hebt toegevoegd blijft staan."
           }
         }
       }
@@ -5776,6 +5816,16 @@
         }
       }
     },
+    "Remove the client certificate?": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clientcertificaat verwijderen?"
+          }
+        }
+      }
+    },
     "Remove this user?": {
       "localizations": {
         "nl": {
@@ -7256,12 +7306,32 @@
         }
       }
     },
+    "The password that protects the certificate file.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Het wachtwoord waarmee het certificaatbestand beveiligd is."
+          }
+        }
+      }
+    },
     "The picture appears once Frigate has the stream.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
             "value": "Het beeld verschijnt zodra Frigate de stream heeft."
+          }
+        }
+      }
+    },
+    "The proxy in front of Frigate refused the connection. If it asks for a client certificate, add one.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De proxy voor Frigate weigerde de verbinding. Vraagt die om een clientcertificaat, voeg er dan een toe."
           }
         }
       }
@@ -7462,6 +7532,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deze camera heeft geen zones of maskers."
+          }
+        }
+      }
+    },
+    "This file does not hold a certificate with its private key.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dit bestand bevat geen certificaat met de bijbehorende privésleutel."
           }
         }
       }
@@ -8015,6 +8095,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Met beweging"
+          }
+        }
+      }
+    },
+    "Wrong password for this certificate.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verkeerd wachtwoord voor dit certificaat."
           }
         }
       }

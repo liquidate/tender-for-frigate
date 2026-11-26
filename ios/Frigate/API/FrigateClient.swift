@@ -5,6 +5,7 @@ enum FrigateError: LocalizedError {
     case http(Int, String?)
     case unauthorized
     case notFrigate
+    case proxyRefused
 
     var errorDescription: String? {
         switch self {
@@ -12,6 +13,7 @@ enum FrigateError: LocalizedError {
         case .http(let code, let detail): return L("Server returned \(code)\(detail.map { ": \($0)" } ?? "").")
         case .unauthorized: return L("Login failed. Check the username and password.")
         case .notFrigate: return L("This address did not respond like a Frigate server.")
+        case .proxyRefused: return L("The proxy in front of Frigate refused the connection. If it asks for a client certificate, add one.")
         }
     }
 }
@@ -31,7 +33,8 @@ final class FrigateClient: @unchecked Sendable {
         config.httpCookieStorage = .shared
         config.httpShouldSetCookies = true
         config.requestCachePolicy = .reloadIgnoringLocalCacheData
-        self.session = URLSession(configuration: config)
+        // The delegate presents a client certificate when the server (its proxy) asks for one.
+        self.session = URLSession(configuration: config, delegate: ClientCertificateDelegate.shared, delegateQueue: nil)
     }
 
     /// Builds a URL relative to the server root, e.g. `api/review`.
@@ -109,6 +112,7 @@ final class FrigateClient: @unchecked Sendable {
     private func perform(_ req: URLRequest) async throws -> Data {
         let (data, response) = try await session.data(for: req)
         guard let http = response as? HTTPURLResponse else { return data }
+        if ClientCertificate.isRefusal(http, body: data) { throw FrigateError.proxyRefused }
         if http.statusCode == 401 || http.statusCode == 403 { throw FrigateError.unauthorized }
         guard (200..<300).contains(http.statusCode) else {
             let detail = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["detail"] as? String

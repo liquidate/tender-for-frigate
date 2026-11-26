@@ -20,7 +20,7 @@ final class HLSProxy: @unchecked Sendable {
         let c = URLSessionConfiguration.default
         c.httpCookieStorage = .shared
         c.timeoutIntervalForRequest = 30
-        return URLSession(configuration: c)
+        return URLSession(configuration: c, delegate: ClientCertificateDelegate.shared, delegateQueue: nil)
     }()
 
     /// For streamed files; its delegate is each MP4Stream.
@@ -41,18 +41,24 @@ final class HLSProxy: @unchecked Sendable {
     /// (EXT-X-START): it then loads only the video from there, where a seek after opening first
     /// loads the beginning too (2 to 4 times slower to start on a slow connection, measured).
     func url(for upstream: URL, playlistStart: Double? = nil) -> URL {
-        guard startIfNeeded(), let scheme = upstream.scheme, let host = upstream.host else { return upstream }
-        let origin = "\(scheme)://\(host)\(upstream.port.map { ":\($0)" } ?? "")"
-        let hex = origin.utf8.map { String(format: "%02x", $0) }.joined()
-        var comps = URLComponents(url: upstream, resolvingAgainstBaseURL: false)!
-        comps.scheme = "http"
-        comps.host = "127.0.0.1"
-        comps.port = Int(port)
-        comps.path = "/\(hex)\(comps.path)"
+        guard startIfNeeded(), var comps = Self.local(upstream, port: port) else { return upstream }
         if let playlistStart, playlistStart > 0 {
             comps.queryItems = (comps.queryItems ?? []) + [URLQueryItem(name: Self.startKey, value: String(format: "%.3f", playlistStart))]
         }
         return comps.url ?? upstream
+    }
+
+    /// `upstream` as a URL on the proxy listening on `port`.
+    private static func local(_ upstream: URL, port: UInt16) -> URLComponents? {
+        guard let scheme = upstream.scheme, let host = upstream.host,
+              var comps = URLComponents(url: upstream, resolvingAgainstBaseURL: false) else { return nil }
+        let origin = "\(scheme)://\(host)\(upstream.port.map { ":\($0)" } ?? "")"
+        let hex = origin.utf8.map { String(format: "%02x", $0) }.joined()
+        comps.scheme = "http"
+        comps.host = "127.0.0.1"
+        comps.port = Int(port)
+        comps.path = "/\(hex)\(comps.path)"
+        return comps
     }
 
     /// A proxy URL that works now. After the app slept, the proxy may listen again on another
@@ -187,6 +193,9 @@ final class HLSProxy: @unchecked Sendable {
             if c.queryItems?.isEmpty == true { c.queryItems = nil }
             upstream = c.url ?? upstream
         }
+        // A server that wants a client certificate: the player cannot present one, so its media
+        // segments come through here too instead of straight from the server.
+        let segmentPort: UInt16? = ClientCertificate.applies(to: upstream) ? port : nil
         var req = URLRequest(url: upstream)
         req.httpMethod = parts[0] == "HEAD" ? "HEAD" : "GET"
         for line in lines.dropFirst() {
@@ -215,6 +224,7 @@ final class HLSProxy: @unchecked Sendable {
                     let t = line.trimmingCharacters(in: .whitespaces)
                     guard !t.isEmpty, !t.hasPrefix("#"), !t.contains("://"),
                           let abs = URL(string: t, relativeTo: base)?.absoluteURL else { return line }
+                    if let segmentPort { return Self.local(abs, port: segmentPort)?.url?.absoluteString ?? abs.absoluteString }
                     return abs.absoluteString
                 }
                 // Not PRECISE: from the start of the piece holding that moment, at most a few
@@ -311,6 +321,12 @@ final class MP4StreamRouter: NSObject, URLSessionDataDelegate, @unchecked Sendab
     func add(_ s: MP4Stream, for task: URLSessionTask) { lock.lock(); streams[task.taskIdentifier] = s; lock.unlock() }
     private func stream(_ task: URLSessionTask) -> MP4Stream? { lock.lock(); defer { lock.unlock() }; return streams[task.taskIdentifier] }
     private func remove(_ task: URLSessionTask) { lock.lock(); streams[task.taskIdentifier] = nil; lock.unlock() }
+
+    func urlSession(_ session: URLSession, didReceive challenge: URLAuthenticationChallenge,
+                    completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+        let (disposition, credential) = ClientCertificate.answer(challenge)
+        completionHandler(disposition, credential)
+    }
 
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
                     completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {

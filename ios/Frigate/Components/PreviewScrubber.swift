@@ -31,7 +31,7 @@ final class PreviewScrubber {
     init() {}
 
     private func makePlayer(_ url: URL) -> AVPlayer {
-        let asset = AVURLAsset(url: url, options: ["AVURLAssetHTTPCookiesKey": HTTPCookieStorage.shared.cookies ?? []])
+        let asset = AVURLAsset(url: ClientCertificate.playable(url), options: ["AVURLAssetHTTPCookiesKey": HTTPCookieStorage.shared.cookies ?? []])
         let p = AVPlayer(playerItem: AVPlayerItem(asset: asset))
         p.isMuted = true
         p.automaticallyWaitsToMinimizeStalling = false

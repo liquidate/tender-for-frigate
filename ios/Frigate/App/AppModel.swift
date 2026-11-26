@@ -595,7 +595,7 @@ final class AppModel {
         case server(UUID)
     }
 
-    var servers: [ServerConfig] = [] { didSet { saveServers() } }
+    var servers: [ServerConfig] = [] { didSet { saveServers(); ClientCertificate.update(servers: servers) } }
     var connections: [UUID: ServerConnection] = [:]
     var scope: Scope = .all { didSet { saveScope() } }
     var tab: Tab = .live
@@ -687,6 +687,7 @@ final class AppModel {
            let saved = try? JSONDecoder().decode([ServerConfig].self, from: data) {
             servers = saved
         }
+        ClientCertificate.update(servers: servers)  // didSet does not run in init
         if let data = UserDefaults.standard.data(forKey: "scope"),
            let s = try? JSONDecoder().decode(Scope.self, from: data) {
             scope = s
@@ -823,6 +824,7 @@ final class AppModel {
 
     func delete(_ server: ServerConfig) {
         server.password = nil
+        ClientCertificate.remove(for: server.id)
         servers.removeAll { $0.id == server.id }
         connections[server.id] = nil
         if scope == .server(server.id) { scope = .all }
