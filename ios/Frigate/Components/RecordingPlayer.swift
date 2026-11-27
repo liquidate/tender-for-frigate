@@ -331,6 +331,9 @@ struct PlayerLayerView: UIViewRepresentable {
     func makeUIView(context: Context) -> PlayerUIView {
         let v = PlayerUIView()
         v.backgroundColor = background
+        // Touches go to SwiftUI (pinch to zoom, taps). Zoomed in, this view reaches past its
+        // frame; taking touches there would swallow taps on buttons above it (Back).
+        v.isUserInteractionEnabled = false
         v.playerLayer.player = player
         v.playerLayer.videoGravity = gravity
         v.onReady = onReadyForDisplay

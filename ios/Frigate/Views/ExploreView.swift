@@ -193,6 +193,7 @@ struct ExploreView: View {
                     }
                     .padding(.horizontal, 16)
                 }
+                .clipped() // Not under the status bar at the side of a closed iPhone Duo.
             }
         }
         // "Clear filters" also clears the search text.
@@ -372,6 +373,7 @@ struct ExploreView: View {
             }
             .padding(.horizontal, 16)
         }
+        .clipped() // Not under the status bar at the side of a closed iPhone Duo.
         .buttonStyle(.plain)
     }
 
@@ -445,6 +447,7 @@ struct ExploreView: View {
                 }
                 .padding(.horizontal, 16)
             }
+            .clipped() // Not under the status bar at the side of a closed iPhone Duo.
         }
         .padding(.top, 6)
     }

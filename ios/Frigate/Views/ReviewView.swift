@@ -193,6 +193,7 @@ struct ReviewView: View {
         }
         // Scroll edge to edge instead of being cut off at the page margin.
         .padding(.horizontal, -16)
+        .clipped() // Not under the status bar at the side of a closed iPhone Duo.
     }
 
     /// Cameras, labels, zones or a day other than the default. "Unreviewed" is a remembered

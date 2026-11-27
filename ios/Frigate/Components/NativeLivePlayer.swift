@@ -19,6 +19,9 @@ struct NativeLivePlayer: UIViewRepresentable {
     func makeUIView(context: Context) -> SampleView {
         let view = SampleView()
         view.backgroundColor = .black
+        // Touches go to SwiftUI (pinch to zoom, taps). Zoomed in, this view reaches past its
+        // frame; taking touches there would swallow taps on buttons above it (Back).
+        view.isUserInteractionEnabled = false
         view.displayLayer.videoGravity = fill ? .resizeAspectFill : .resizeAspect
         context.coordinator.view = view
         if pip { context.coordinator.setUpPiP() }

@@ -566,7 +566,26 @@ struct HeaderIconLabel: View {
 
 extension View {
     /// Side margins of a screen's top bar: its buttons line up with the content's 16 pt margin.
-    func headerBarPadding() -> some View { padding(.horizontal, 16) }
+    /// Where the screen gives no top margin (a closed iPhone Duo has its status bar at the side),
+    /// the bar also keeps clear of the top edge: iOS holds back touches there for its own swipe
+    /// down, so a Back button against the edge only answered taps on its lower part.
+    func headerBarPadding() -> some View { padding(.horizontal, 16).modifier(ClearOfTopEdge()) }
+}
+
+private struct ClearOfTopEdge: ViewModifier {
+    @State private var topInset: CGFloat = 20
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.top, max(0, 12 - topInset))
+            .background(GeometryReader { geo in
+                Color.clear
+                    .onAppear { topInset = geo.safeAreaInsets.top }
+                    .onChange(of: geo.safeAreaInsets.top) { _, top in topInset = top }
+            }
+            // Reaching into the screen's own margin, the reader sees how tall it is (0 inside it).
+            .ignoresSafeArea(edges: .top))
+    }
 }
 
 
