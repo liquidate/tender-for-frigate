@@ -20,7 +20,11 @@ enum ClientCertificate {
     /// The identity in a .p12 file.
     static func identity(p12: Data, password: String) throws -> SecIdentity {
         var items: CFArray?
-        let status = SecPKCS12Import(p12 as CFData, [kSecImportExportPassphrase as String: password] as CFDictionary, &items)
+        var options: [String: Any] = [kSecImportExportPassphrase as String: password]
+        // On the Mac an import also adds the certificate to the login keychain (and fails as a
+        // duplicate when it is there already); the app keeps its own copy, so memory only.
+        if #available(iOS 18.0, macCatalyst 18.0, *) { options[kSecImportToMemoryOnly as String] = true }
+        let status = SecPKCS12Import(p12 as CFData, options as CFDictionary, &items)
         if status == errSecAuthFailed { throw ImportError.wrongPassword }
         guard status == errSecSuccess,
               let first = (items as? [[String: Any]])?.first,
