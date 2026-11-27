@@ -158,6 +158,8 @@ struct PlaybackView: View {
     private var conn: ServerConnection? { model.connection(for: route.serverID) }
     /// Frigate's detect.annotation_offset for this camera, in seconds.
     private var annotationOffset: Double { conn?.config?.cameras[camera]?.annotationOffset ?? 0 }
+    /// The recording's shape, from the camera's detect size.
+    var cameraAspect: CGFloat { conn?.config?.cameras[camera]?.aspectRatio ?? 16 / 9 }
     private var client: FrigateClient? { conn?.client }
     private var dayStart: Double { day.timeIntervalSince1970 }
     private var dayEnd: Double { min(Calendar.current.date(byAdding: .day, value: 1, to: day)!.timeIntervalSince1970, Date().timeIntervalSince1970) }
@@ -668,7 +670,9 @@ struct PlaybackView: View {
     private var videoPlayer: some View {
         ZStack {
             PlayerLayerView(player: player.player)
-                .zoomable()
+                .zoomable(contentAspect: cameraAspect,
+                          fill: !isWide && Panorama.isPanoramic(cameraAspect) ? Panorama.fill(camera: camera) : nil)
+                .id(camera) // Another camera starts at its own zoom.
                 .overlay { if gapTime != nil && !preview.showing { gapPlaceholder } }
                 .overlay { if preview.showing { PreviewSurface(preview: preview) } }
                 .onTapGesture { toggleOverlay() }
@@ -1374,7 +1378,8 @@ extension PlaybackView {
         ZStack {
             Color.black.ignoresSafeArea()
             PlayerLayerView(player: player.player)
-                .zoomable()
+                .zoomable(contentAspect: cameraAspect)
+                .id(camera)
                 .overlay { if gapTime != nil && !preview.showing { gapPlaceholder } }
                 .overlay { if preview.showing { PreviewSurface(preview: preview) } }
                 .ignoresSafeArea()

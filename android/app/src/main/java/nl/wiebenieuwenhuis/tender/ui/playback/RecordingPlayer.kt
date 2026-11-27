@@ -53,6 +53,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.LaunchedEffect
+import nl.wiebenieuwenhuis.tender.ui.explore.Panorama
+import nl.wiebenieuwenhuis.tender.ui.explore.clampOffset
+import nl.wiebenieuwenhuis.tender.ui.explore.fillScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -263,26 +269,46 @@ fun PlayerTexture(player: ExoPlayer, aspect: Float, modifier: Modifier = Modifie
 }
 
 /**
- * A recording with pinch to zoom and drag to pan while zoomed; a tap toggles the controls and a
- * double tap zooms back out.
+ * A recording with pinch to zoom and drag to pan while zoomed; a tap toggles the controls. A
+ * double tap zooms back out, or fills the box with a letterboxed picture. `panoramaCamera`: a
+ * panoramic camera's name when its box is 16:9 on a phone; it then starts filled and a double tap
+ * switches between filled and the whole picture (remembered per camera, as live).
  */
 @Composable
-fun ZoomableVideo(player: RecordingPlayer, modifier: Modifier = Modifier, onTap: () -> Unit) {
+fun ZoomableVideo(player: RecordingPlayer, modifier: Modifier = Modifier, panoramaCamera: String? = null, onTap: () -> Unit) {
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
-    val zoomed = scale > 1.01f
+    var box by remember { mutableStateOf(IntSize.Zero) }
+    val aspect = player.videoAspect.takeIf { it > 0f }
+    val panorama = panoramaCamera != null && aspect != null && Panorama.isPanoramic(aspect)
+    LaunchedEffect(box, aspect, panorama) {
+        if (box == IntSize.Zero) return@LaunchedEffect
+        val filled = fillScale(box, aspect)
+        if (panorama && Panorama.fills(panoramaCamera!!) && scale < filled) { scale = filled; offset = Offset.Zero }
+        offset = clampOffset(offset, scale, box, aspect)
+    }
     Box(
         modifier
             .background(Color.Black)
-            .pointerInput(zoomed) {
+            .onSizeChanged { box = it }
+            .pointerInput(aspect, panorama) {
                 detectTapGestures(
                     onTap = { onTap() },
-                    onDoubleTap = if (zoomed) ({ scale = 1f; offset = Offset.Zero }) else null,
+                    onDoubleTap = {
+                        val filled = fillScale(size, aspect)
+                        when {
+                            panorama -> if (kotlin.math.abs(scale - filled) < 0.05f) { scale = 1f; offset = Offset.Zero; Panorama.setFills(panoramaCamera!!, false) }
+                                        else { scale = filled; offset = Offset.Zero; Panorama.setFills(panoramaCamera!!, true) }
+                            scale > 1.01f -> { scale = 1f; offset = Offset.Zero }
+                            filled > 1.2f -> { scale = filled; offset = Offset.Zero }
+                        }
+                    },
                 )
             }
-            .pointerInput(Unit) {
+            .pointerInput(aspect, panorama) {
                 detectPinch({ scale > 1f }) { centroid, pan, zoom ->
-                    pinchStep(scale, offset, centroid, pan, zoom, size, 6f).let { (s, o) -> scale = s; offset = o }
+                    pinchStep(scale, offset, centroid, pan, zoom, size, 6f, aspect).let { (s, o) -> scale = s; offset = o }
+                    if (panorama) Panorama.setFills(panoramaCamera!!, scale >= fillScale(size, aspect) - 0.02f)
                 }
             },
     ) {

@@ -537,7 +537,7 @@ private fun PlayheadTimeline(state: PlaybackState, onVideo: Boolean, onUse: () -
 private fun VideoArea(state: PlaybackState, exporter: ClipExporter, actions: PlaybackActions, large: Boolean, modifier: Modifier) {
     val player = state.player
     Box(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
-        ZoomableVideo(player, Modifier.fillMaxSize()) { state.toggleOverlay() }
+        ZoomableVideo(player, Modifier.fillMaxSize(), panoramaCamera = if (large) null else state.camera) { state.toggleOverlay() }
         if (state.scrubTime != null || state.preview.showing) PreviewSurface(state.preview, Modifier.fillMaxSize())
         if (state.gapTime != null && !state.preview.showing) GapPlaceholder(state)
         VideoStatus(state, large)
