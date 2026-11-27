@@ -16,6 +16,9 @@
     <string name="error_http">Server returned %1$d%2$s.</string>
     <string name="error_unauthorized">Login failed. Check the username and password.</string>
     <string name="error_not_frigate">This address did not respond like a Frigate server.</string>
+    <string name="error_proxy_refused">The proxy in front of Frigate refused the connection. If it asks for a client certificate, add one.</string>
+    <string name="client_certificate">Client certificate</string>
+    <string name="client_certificate_subtitle">For a proxy that asks for one</string>
     <string name="no_recordings_in_span">No recordings in this span</string>
     <string name="problem_disk_small">The disk is too small to keep recordings as long as set</string>
     <string name="problem_detector_very_slow">Detector %1$s is very slow (%2$d ms)</string>

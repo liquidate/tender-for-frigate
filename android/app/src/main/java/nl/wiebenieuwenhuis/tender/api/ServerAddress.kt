@@ -99,6 +99,8 @@ object ServerAddress {
         val url = base.newBuilder().addPathSegment("api").addPathSegment("version").build()
         Http.withTimeout(4).newCall(Request.Builder().url(url).build()).await().use { res ->
             if (res.code == 401) return@use true
+            // A proxy asking for a client certificate: the address is right, the error comes later.
+            if (res.code == 400 || res.code == 403) return@use ClientCertificate.isRefusal(res, res.peekBody(4096).bytes())
             if (res.code != 200) return@use false
             res.body.string().trim().firstOrNull()?.isDigit() == true
         }

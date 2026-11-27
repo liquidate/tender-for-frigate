@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import nl.wiebenieuwenhuis.tender.R
+import nl.wiebenieuwenhuis.tender.api.CertificateWebViewClient
 import nl.wiebenieuwenhuis.tender.app.AppModel
 import nl.wiebenieuwenhuis.tender.ui.WebInterfaceRoute
 import nl.wiebenieuwenhuis.tender.ui.components.EmptyState
@@ -92,7 +93,7 @@ fun WebInterfaceScreen(route: WebInterfaceRoute) {
                         settings.useWideViewPort = true
                         CookieManager.getInstance().setAcceptCookie(true)
                         CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
-                        webViewClient = object : WebViewClient() {
+                        webViewClient = object : CertificateWebViewClient() {
                             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = false
                             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) { canGoBack = view.canGoBack() }
                             override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) { canGoBack = view.canGoBack() }

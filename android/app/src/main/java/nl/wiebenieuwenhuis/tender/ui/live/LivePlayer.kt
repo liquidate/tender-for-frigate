@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import nl.wiebenieuwenhuis.tender.R
 import nl.wiebenieuwenhuis.tender.TenderApplication
+import nl.wiebenieuwenhuis.tender.api.CertificateWebViewClient
 import nl.wiebenieuwenhuis.tender.api.FrigateClient
 import nl.wiebenieuwenhuis.tender.api.FrigateJson
 import nl.wiebenieuwenhuis.tender.api.Http
@@ -155,7 +156,7 @@ private fun WebLivePlayerView(client: FrigateClient, camera: String, state: Live
                 isHorizontalScrollBarEnabled = false
                 isClickable = false
                 isFocusable = false
-                webViewClient = WebViewClient()
+                webViewClient = CertificateWebViewClient()
                 webChromeClient = object : WebChromeClient() {
                     // The user already chose to talk; the app holds the microphone permission.
                     override fun onPermissionRequest(request: PermissionRequest) {

@@ -20,6 +20,8 @@ data class ServerConfig(
     val remoteUrl: String? = null,
     val username: String? = null,
     val tintIndex: Int = 0,
+    /** Alias of a client certificate in the Android key store, for a proxy that asks for one. */
+    val certAlias: String? = null,
 ) {
     val initial: String get() = (name.trim().firstOrNull() ?: 'F').uppercase()
 

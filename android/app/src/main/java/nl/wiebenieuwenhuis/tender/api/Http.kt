@@ -37,6 +37,8 @@ object Http {
     val client: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .cookieJar(WebCookieJar)
+            // Presents a server's client certificate when its proxy asks for one.
+            .sslSocketFactory(ClientCertificate.socketFactory, ClientCertificate.trustManager)
             .connectTimeout(8, TimeUnit.SECONDS)
             .readTimeout(15, TimeUnit.SECONDS)
             .callTimeout(0, TimeUnit.SECONDS)

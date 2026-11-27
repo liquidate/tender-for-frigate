@@ -14,6 +14,9 @@
     <string name="error_http">Server antwoordde met %1$d%2$s.</string>
     <string name="error_unauthorized">Inloggen mislukt. Controleer gebruikersnaam en wachtwoord.</string>
     <string name="error_not_frigate">Dit adres reageerde niet als een Frigate-server.</string>
+    <string name="error_proxy_refused">De proxy voor Frigate weigerde de verbinding. Vraagt die om een clientcertificaat, voeg er dan een toe.</string>
+    <string name="client_certificate">Clientcertificaat</string>
+    <string name="client_certificate_subtitle">Voor een proxy die erom vraagt</string>
     <string name="no_recordings_in_span">Geen opnames in deze tijdspanne</string>
     <string name="problem_disk_small">De schijf is te klein om opnames zo lang te bewaren als ingesteld</string>
     <string name="problem_detector_very_slow">Detector %1$s is erg traag (%2$d ms)</string>

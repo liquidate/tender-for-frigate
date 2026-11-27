@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.activity.compose.LocalActivity
+import android.security.KeyChain
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -52,6 +54,7 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import nl.wiebenieuwenhuis.tender.R
+import nl.wiebenieuwenhuis.tender.api.ClientCertificate
 import nl.wiebenieuwenhuis.tender.api.Format
 import nl.wiebenieuwenhuis.tender.api.FrigateClient
 import nl.wiebenieuwenhuis.tender.api.FrigateException
@@ -93,6 +96,10 @@ fun ConnectScreen(route: ConnectRoute, onboarding: Boolean = false) {
     var password by rememberSaveable { mutableStateOf(existing?.password ?: "") }
     var useRemote by rememberSaveable { mutableStateOf(!existing?.remoteUrl.isNullOrEmpty()) }
     var remoteUrl by rememberSaveable { mutableStateOf(existing?.remoteUrl ?: "") }
+    var certAlias by rememberSaveable { mutableStateOf(existing?.certAlias) }
+    var certName by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(certAlias) { certName = certAlias?.let { a -> withContext(Dispatchers.IO) { ClientCertificate.name(a) } } }
+    val activity = LocalActivity.current
     var testing by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -119,6 +126,7 @@ fun ConnectScreen(route: ConnectRoute, onboarding: Boolean = false) {
         val remoteGuesses = if (wantsRemote) ServerAddress.candidates(remoteUrl) else emptyList()
         if (wantsRemote && remoteGuesses.isEmpty()) { error = FrigateException.InvalidUrl().message; return@launch }
         testing = true
+        ClientCertificate.setDraft(certAlias, guesses + remoteGuesses)
         try {
             // Without http(s) or a port, try the usual ones (all at once) and keep the first that answers.
             val (found, remoteFound) = coroutineScope {
@@ -140,6 +148,7 @@ fun ConnectScreen(route: ConnectRoute, onboarding: Boolean = false) {
                 url = baseStr,
                 username = username.ifEmpty { null },
                 remoteUrl = remoteBase?.toString()?.trimEnd('/'),
+                certAlias = certAlias,
             )
             var lastError: Throwable? = null
             var reached = false
@@ -156,7 +165,16 @@ fun ConnectScreen(route: ConnectRoute, onboarding: Boolean = false) {
             if (!onboarding) nav.popBackStack()
         } finally {
             testing = false
+            ClientCertificate.setDraft(null, emptyList())
         }
+    }
+
+    /** The system's picker: installed certificates, or install one from a file. */
+    fun chooseCertificate() {
+        val act = activity ?: return
+        val host = ServerAddress.candidates(if (useRemote && remoteUrl.isNotBlank()) remoteUrl else url).firstOrNull()
+        KeyChain.choosePrivateKeyAlias(act, { alias -> if (alias != null) scope.launch(Dispatchers.Main) { certAlias = alias } },
+            null, null, host?.host, host?.port ?: -1, certAlias)
     }
 
     ScreenScaffold(title, showsBack = !onboarding) { pad ->
@@ -187,6 +205,17 @@ fun ConnectScreen(route: ConnectRoute, onboarding: Boolean = false) {
                     OutlinedTextField(remoteUrl, { remoteUrl = it }, label = { Text(stringResource(R.string.remote_url)) }, placeholder = { Text("nvr.example.com") },
                         singleLine = true, modifier = Modifier.fillMaxWidth(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false))
+                }
+                SectionCard {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.client_certificate), style = MaterialTheme.typography.bodyLarge)
+                            Text(certAlias?.let { certName ?: it } ?: stringResource(R.string.client_certificate_subtitle),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        if (certAlias == null) TextButton(onClick = { chooseCertificate() }) { Text(stringResource(R.string.add)) }
+                        else TextButton(onClick = { certAlias = null }) { Text(stringResource(R.string.remove), color = MaterialTheme.colorScheme.error) }
+                    }
                 }
                 error?.let {
                     Row(verticalAlignment = Alignment.CenterVertically) {

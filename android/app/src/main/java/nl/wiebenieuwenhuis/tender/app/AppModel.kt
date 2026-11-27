@@ -1,6 +1,7 @@
 package nl.wiebenieuwenhuis.tender.app
 
 import android.content.Context
+import nl.wiebenieuwenhuis.tender.api.ClientCertificate
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -93,11 +94,15 @@ object AppModel {
     fun init(context: Context) {
         servers.addAll(Prefs.loadServers())
         Prefs.string("scope")?.let { s -> if (servers.any { it.id == s }) scopeSelection = Scope.Server(s) }
+        ClientCertificate.update(servers)
         for (s in servers) connections[s.id] = ServerConnection(s, scope)
         watchNetwork(context)
     }
 
-    private fun saveServers() = Prefs.saveServers(servers.toList())
+    private fun saveServers() {
+        Prefs.saveServers(servers.toList())
+        ClientCertificate.update(servers)
+    }
 
     fun selectScope(s: Scope) {
         scopeSelection = s

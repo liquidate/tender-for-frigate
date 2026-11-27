@@ -33,6 +33,7 @@ sealed class FrigateException(message: String) : IOException(message) {
         FrigateException(L(R.string.error_http, code, detail?.let { ": $it" } ?: ""))
     class Unauthorized : FrigateException(L(R.string.error_unauthorized))
     class NotFrigate : FrigateException(L(R.string.error_not_frigate))
+    class ProxyRefused : FrigateException(L(R.string.error_proxy_refused))
 }
 
 private val JSON_TYPE = "application/json".toMediaType()
@@ -104,6 +105,7 @@ class FrigateClient(val baseUrl: HttpUrl) {
         val client = timeoutSeconds?.let { Http.withTimeout(it) } ?: http
         client.newCall(req).await().use { res ->
             val bytes = withContext(Dispatchers.IO) { res.body.bytes() }
+            if (ClientCertificate.isRefusal(res, bytes)) throw FrigateException.ProxyRefused()
             if (res.code == 401 || res.code == 403) throw FrigateException.Unauthorized()
             if (!res.isSuccessful) {
                 val obj = runCatching { FrigateJson.parseToJsonElement(bytes.decodeToString()) }.getOrNull()
