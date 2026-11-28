@@ -142,7 +142,11 @@ fun ExoPlayer.load(url: String, startMs: Long = 0, play: Boolean = true) {
 fun VideoSurface(player: ExoPlayer, modifier: Modifier = Modifier, fill: Boolean = false) {
     AndroidView(
         factory = { c ->
-            PlayerView(c).apply {
+            // Filled, the video is larger than its box; a SurfaceView ignores the box's clip and
+            // spills over its neighbours (a panoramic preview in a 16:9 tile), a TextureView does not.
+            val view = if (fill) android.view.LayoutInflater.from(c).inflate(nl.wiebenieuwenhuis.tender.R.layout.player_view_texture, null) as PlayerView
+                else PlayerView(c)
+            view.apply {
                 useController = false
                 setShutterBackgroundColor(android.graphics.Color.BLACK)
                 setKeepContentOnPlayerReset(true)
