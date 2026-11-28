@@ -7,6 +7,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import android.content.pm.PackageManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -31,6 +33,22 @@ class MainActivity : ComponentActivity() {
         pendingUri = intent?.data
         setContent { TenderTheme { AppRoot(this) } }
         ProcessLifecycleOwner.get().lifecycle.addObserver(foreground)
+        askForLocalNetwork()
+    }
+
+    /**
+     * Android 17 blocks connections to local network addresses (a server at home, or a name the
+     * home DNS points at one) for apps without this permission: they time out. Asked at launch;
+     * once granted, every server connects again.
+     */
+    private val localNetwork = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) AppModel.scope.launch { AppModel.refreshAll(reloadConfig = true) }
+    }
+
+    private fun askForLocalNetwork() {
+        if (android.os.Build.VERSION.SDK_INT < 37) return
+        if (checkSelfPermission(LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED) return
+        localNetwork.launch(LOCAL_NETWORK)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -68,6 +86,8 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        private const val LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
+
         /** The running activity, for things that need one (full screen, picture in picture). */
         var current: MainActivity? = null
             private set
