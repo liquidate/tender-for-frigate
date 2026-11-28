@@ -70,41 +70,7 @@ struct CameraView: View {
         return conn.liveStreams(camera)
     }
     private var streamKey: String { "liveStream.\(route.serverID.uuidString).\(route.camera)" }
-    /// Looking closer (full screen, zooming in) plays the main stream; this is the stream to go
-    /// back to after full screen.
-    @State private var streamBeforeFullscreen: String?
-    /// Zoomed in on this visit: the main stream stays until the camera is left.
-    @State private var zoomedIn = false
-    /// The video fills the screen: the phone turned sideways, or full screen on a wide screen.
-    private var showsFullscreen: Bool { isLandscape || filling }
 
-    /// The best picture: the main stream (the first), without making it the camera's remembered
-    /// choice. Returns the stream it replaced.
-    @discardableResult
-    private func mainStream() -> String? {
-        guard let main = streams.first?.name, streams.count > 1, player.stream != main else { return nil }
-        let before = player.stream
-        player.stream = main
-        return before
-    }
-
-    /// Full screen shows the main stream. Leaving goes back to the stream from before, unless
-    /// the viewer zoomed in or picked another stream in full screen.
-    private func fullscreenStream(_ on: Bool) {
-        if on {
-            if let before = mainStream() { streamBeforeFullscreen = before }
-        } else if let before = streamBeforeFullscreen {
-            if player.stream == streams.first?.name && !zoomedIn { player.stream = before }
-            streamBeforeFullscreen = nil
-        }
-    }
-
-    /// Zoomed in beyond the starting view: the detail is wanted, so the main stream.
-    private func zoomStream() {
-        guard !zoomedIn else { return }
-        zoomedIn = true
-        mainStream()
-    }
     /// The stream picked in a menu, remembered per camera.
     private var streamChoice: Binding<String> {
         Binding(get: { player.stream }, set: {
@@ -201,7 +167,6 @@ struct CameraView: View {
         }
         // Turned back to portrait by hand: no longer "full screen".
         .onChange(of: isLandscape) { _, landscape in if !landscape { turnedForFullscreen = false } }
-        .onChange(of: showsFullscreen) { _, on in fullscreenStream(on) }
         .onChange(of: scenePhase) { _, phase in
             // Stop in the background, start fresh when the app is back; picture in picture keeps
             // it running (and a manual recording with it).
@@ -233,8 +198,6 @@ struct CameraView: View {
                     let preferred = NetworkStatus.shared.isExpensive && streams.count > 1 ? streams.last : streams.first
                     player.stream = preferred?.name ?? route.camera
                 }
-                // Opened with the phone already sideways: full screen from the start.
-                if showsFullscreen { fullscreenStream(true) }
             }
         }
     }
@@ -317,7 +280,7 @@ struct CameraView: View {
                 }
                 .fullScreenCover(isPresented: $fullscreen) {
                     // The main stream, as in the other full screens.
-                    FullscreenLiveView(client: client, camera: camera, stream: streams.first?.name ?? player.stream, muted: player.muted)
+                    FullscreenLiveView(client: client, camera: camera, stream: player.stream, muted: player.muted)
                 }
                 // Sound changed in full screen: follow it here too.
                 .onChange(of: fullscreen) { _, open in
@@ -410,7 +373,7 @@ struct CameraView: View {
             .zoomable(contentAspect: videoAspect(camera),
                       fill: fillsPanorama(camera) ? Panorama.fill(camera: camera.name) : nil,
                       onViewport: { panoramaViewport = $0 },
-                      onZoomIn: { zoomStream() })
+                      onZoomIn: nil)
             // Wide screens: a tap shows or hides the controls over the video, as in playback.
             .onTapGesture { if isWide { toggleOverlay() } }
             streamStatus
@@ -592,7 +555,7 @@ struct CameraView: View {
         ZStack {
             Color.black.ignoresSafeArea()
             LivePlayerView(client: client, camera: camera.name, state: player, pip: true)
-                .zoomable(contentAspect: videoAspect(camera), onZoomIn: { zoomStream() })
+                .zoomable(contentAspect: videoAspect(camera))
                 .ignoresSafeArea()
                 .onTapGesture { toggleOverlay() }
             if !player.playing { LivePoster(client: client, camera: camera.name).ignoresSafeArea().allowsHitTesting(false) }

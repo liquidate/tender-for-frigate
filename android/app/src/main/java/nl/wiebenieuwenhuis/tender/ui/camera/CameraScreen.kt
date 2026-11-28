@@ -227,26 +227,9 @@ fun CameraScreen(route: CameraRoute) {
     var filling by remember { mutableStateOf(false) }        // tablet: video fills the window
     var turnedForFullscreen by remember { mutableStateOf(false) } // phone turned by the button
     val landscapeLayout = phoneLandscape || (wide && filling)
-    // Looking closer (full screen, zooming in) shows the best picture: the main stream (the first
-    // this device can decode), without making it the camera's remembered choice. Leaving full
-    // screen goes back to the stream from before, unless the viewer zoomed in or picked another.
-    var streamBeforeFullscreen by remember { mutableStateOf<String?>(null) }
-    var zoomedIn by remember { mutableStateOf(false) }
-    fun mainStream(): String? {
-        val usable = StreamSupport.playable(route.serverId, streams)
-        val main = usable.firstOrNull()?.name ?: return null
-        if (usable.size < 2 || player.stream == main) return null
-        return player.stream.also { player.stream = main }
-    }
-    LaunchedEffect(landscapeLayout) {
-        if (landscapeLayout) mainStream()?.let { streamBeforeFullscreen = it }
-        else streamBeforeFullscreen?.let { before ->
-            if (player.stream == StreamSupport.playable(route.serverId, streams).firstOrNull()?.name && !zoomedIn) player.stream = before
-            streamBeforeFullscreen = null
-        }
-    }
-    // Zoomed in beyond the starting view: the main stream stays until the camera is left.
-    val onZoomIn = { if (!zoomedIn) { zoomedIn = true; mainStream() } }
+    // The stream stays as picked: no switching when zooming in, turning or going full screen (as
+    // Frigate's web app). A sharper stream up close may come back as an opt-in setting.
+    val onZoomIn: () -> Unit = {}
 
     var canTalk by remember { mutableStateOf(false) }
     var showPtz by remember { mutableStateOf(false) }
