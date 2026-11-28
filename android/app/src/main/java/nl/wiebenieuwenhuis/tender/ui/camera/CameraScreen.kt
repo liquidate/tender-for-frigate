@@ -1,5 +1,6 @@
 package nl.wiebenieuwenhuis.tender.ui.camera
 
+import androidx.compose.ui.draw.clipToBounds
 import nl.wiebenieuwenhuis.tender.ui.explore.detectPinch
 import nl.wiebenieuwenhuis.tender.ui.explore.pinchStep
 import nl.wiebenieuwenhuis.tender.ui.explore.Panorama
@@ -670,7 +671,9 @@ private fun VideoBox(
         offset = clampOffset(offset, scale, box, aspect)
     }
     LaunchedEffect(player.playing) { connectingShown = false; if (!player.playing) { delay(600); connectingShown = !player.playing } }
-    Box(modifier.background(Color.Black)) {
+    // Clipped: zoomed in, the video stays inside its frame instead of covering the controls and
+    // the clips below it (where a pinch then went to the list instead of the video).
+    Box(modifier.clipToBounds().background(Color.Black)) {
         // The video moves when zoomed; its overlays stay.
         Box(Modifier.fillMaxSize().graphicsLayer { scaleX = scale; scaleY = scale; translationX = offset.x; translationY = offset.y }) {
             LivePlayerView(client, camera.name, player, Modifier.fillMaxSize())

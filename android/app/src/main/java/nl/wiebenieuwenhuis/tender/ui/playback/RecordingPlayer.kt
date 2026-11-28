@@ -1,5 +1,6 @@
 package nl.wiebenieuwenhuis.tender.ui.playback
 
+import androidx.compose.ui.draw.clipToBounds
 import nl.wiebenieuwenhuis.tender.ui.explore.detectPinch
 import nl.wiebenieuwenhuis.tender.ui.explore.pinchStep
 import android.view.TextureView
@@ -289,6 +290,8 @@ fun ZoomableVideo(player: RecordingPlayer, modifier: Modifier = Modifier, panora
     }
     Box(
         modifier
+            // Zoomed in, the video stays inside its frame instead of covering the controls.
+            .clipToBounds()
             .background(Color.Black)
             .onSizeChanged { box = it }
             .pointerInput(aspect, panorama) {

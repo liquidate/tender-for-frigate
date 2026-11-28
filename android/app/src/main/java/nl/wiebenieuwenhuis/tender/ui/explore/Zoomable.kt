@@ -118,8 +118,10 @@ suspend fun PointerInputScope.detectPinch(zoomed: () -> Boolean, onStep: (centro
             val event = awaitPointerEvent()
             val fingers = event.changes.count { it.pressed }
             val settled = event.changes.none { it.pressed != it.previousPressed }
-            if (settled && (fingers >= 2 || (fingers == 1 && zoomed()))) {
-                onStep(event.calculateCentroid(), event.calculatePan(), event.calculateZoom())
+            if (fingers >= 2 || (fingers == 1 && zoomed())) {
+                if (settled) onStep(event.calculateCentroid(), event.calculatePan(), event.calculateZoom())
+                // Also while a finger lands or lifts: the screen around it must not start scrolling
+                // (or see a tap) in the middle of a pinch.
                 event.changes.forEach { if (it.positionChanged()) it.consume() }
             }
         } while (event.changes.any { it.pressed })
