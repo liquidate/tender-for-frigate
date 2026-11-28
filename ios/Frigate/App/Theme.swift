@@ -566,24 +566,29 @@ struct HeaderIconLabel: View {
 
 extension View {
     /// Side margins of a screen's top bar: its buttons line up with the content's 16 pt margin.
-    /// Where the screen gives no top margin (a closed iPhone Duo has its status bar at the side),
-    /// the bar also keeps clear of the top edge: iOS holds back touches there for its own swipe
-    /// down, so a Back button against the edge only answered taps on its lower part.
+    /// A bar right at the screen's top edge with no margin above it (a closed iPhone Duo has its
+    /// status bar at the side; an iPhone in landscape) also keeps clear of that edge: iOS holds
+    /// back touches there for its own swipe down, so a Back button against the edge only answered
+    /// taps on its lower part. A bar lower down (in a sheet, the tabletop's bottom half) or on the
+    /// Mac gets nothing extra.
     func headerBarPadding() -> some View { padding(.horizontal, 16).modifier(ClearOfTopEdge()) }
 }
 
 private struct ClearOfTopEdge: ViewModifier {
-    @State private var topInset: CGFloat = 20
+    /// How far the bar is from the screen's top edge, its margin included; clear by default.
+    @State private var clearance: CGFloat = 20
 
     func body(content: Content) -> some View {
         content
-            .padding(.top, max(0, 12 - topInset))
+            .padding(.top, ProcessInfo.processInfo.isMacCatalystApp ? 0 : max(0, 12 - clearance))
             .background(GeometryReader { geo in
+                // Reaching into the screen's own margin, the reader starts at the top of that
+                // margin and sees how tall it is.
+                let clearance = geo.frame(in: .global).minY + geo.safeAreaInsets.top
                 Color.clear
-                    .onAppear { topInset = geo.safeAreaInsets.top }
-                    .onChange(of: geo.safeAreaInsets.top) { _, top in topInset = top }
+                    .onAppear { self.clearance = clearance }
+                    .onChange(of: clearance) { _, c in self.clearance = c }
             }
-            // Reaching into the screen's own margin, the reader sees how tall it is (0 inside it).
             .ignoresSafeArea(edges: .top))
     }
 }
